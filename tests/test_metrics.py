@@ -6,6 +6,7 @@ from sklift.metrics import uplift_at_k as sk_uplift_at_k
 from criteo_uplift.metrics import (
     RankedOutcomes,
     auuc,
+    bootstrap_metrics,
     perfect_qini_score,
     qini_coefficient,
     uplift_at_k,
@@ -49,3 +50,18 @@ def test_oracle_scores_one_and_informative_beats_random(experiment):
     assert qini_coefficient(y, t, perfect_qini_score(y, t)) == pytest.approx(1.0)
     noise = np.random.default_rng(2).normal(size=len(y))
     assert qini_coefficient(y, t, score) > qini_coefficient(y, t, noise)
+
+
+def test_bootstrap_point_estimates_equal_direct_metrics():
+    rng = np.random.default_rng(4)
+    n = 20_000
+    score = rng.normal(size=n)
+    t = rng.binomial(1, 0.85, n)
+    y = rng.binomial(1, 0.05 + 0.15 * t * (score > 0))
+    noise = np.random.default_rng(3).normal(size=len(y))
+    res = bootstrap_metrics(y, t, {"model": score, "random": noise}, reference="random", n_boot=30)
+    m = res["models"]["model"]
+    assert m["qini"]["point"] == pytest.approx(qini_coefficient(y, t, score))
+    assert m["qini"]["low"] <= m["qini"]["point"] <= m["qini"]["high"]
+    assert m["qini_minus_reference"]["low"] > 0
+    assert "qini_minus_reference" not in res["models"]["random"]

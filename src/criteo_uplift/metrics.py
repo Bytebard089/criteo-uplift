@@ -7,6 +7,8 @@ inside the top of that ranking. Definitions follow scikit-uplift; tests check th
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 
@@ -90,3 +92,58 @@ def uplift_at_k(y, t, score, k: float) -> float:
     top = np.argsort(np.asarray(score, float), kind="mergesort")[::-1][: int(len(y) * k)]
     yt, tt = y[top], t[top]
     return float(yt[tt == 1].mean() - yt[tt == 0].mean())
+
+
+@dataclass
+class Interval:
+    point: float
+    low: float
+    high: float
+
+    def as_dict(self) -> dict:
+        return {"point": self.point, "low": self.low, "high": self.high}
+
+
+def bootstrap_metrics(
+    y: np.ndarray,
+    t: np.ndarray,
+    scores: dict[str, np.ndarray],
+    reference: str,
+    n_boot: int = 200,
+    seed: int = 0,
+) -> dict:
+    """Qini coefficient and AUUC for every model, with 95% intervals, plus paired differences.
+
+    Uses the Poisson bootstrap: each replicate gives every user a Poisson(1) weight instead of
+    resampling rows, which keeps the sort order fixed and makes millions of rows cheap.
+    The same weights are used for every model in a replicate, so differences are paired.
+    """
+    rng = np.random.default_rng(seed)
+    ranked = {name: RankedOutcomes(y, t, s) for name, s in scores.items()}
+    best_q = RankedOutcomes(y, t, perfect_qini_score(y, t))
+    best_u = RankedOutcomes(y, t, perfect_uplift_score(y, t))
+
+    def one(w):
+        bq, bu = best_q.qini(w), best_u.uplift(w)
+        return {
+            name: (_normalised_area(*r.qini(w), *bq), _normalised_area(*r.uplift(w), *bu)) for name, r in ranked.items()
+        }
+
+    point = one(None)
+    reps = [one(rng.poisson(1.0, size=len(y))) for _ in range(n_boot)]
+
+    def interval(values, est):
+        lo, hi = np.percentile(values, [2.5, 97.5])
+        return Interval(float(est), float(lo), float(hi)).as_dict()
+
+    out = {"n_boot": n_boot, "reference": reference, "models": {}}
+    for name in scores:
+        q = [r[name][0] for r in reps]
+        u = [r[name][1] for r in reps]
+        entry = {"qini": interval(q, point[name][0]), "auuc": interval(u, point[name][1])}
+        if name != reference:
+            dq = [r[name][0] - r[reference][0] for r in reps]
+            entry["qini_minus_reference"] = interval(dq, point[name][0] - point[reference][0])
+            entry["qini_beats_reference_share"] = float(np.mean(np.array(dq) > 0))
+        out["models"][name] = entry
+    return out
