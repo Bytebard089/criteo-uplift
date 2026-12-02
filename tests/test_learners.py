@@ -1,0 +1,28 @@
+import numpy as np
+import pytest
+
+from criteo_uplift.learners import SLearner, TLearner
+from criteo_uplift.metrics import qini_coefficient
+
+FAST = {"n_estimators": 80, "min_child_samples": 50}
+
+
+@pytest.fixture(scope="module")
+def synthetic():
+    """Only users with x0 > 0 respond to the ad (+15 points); the rest are unaffected."""
+    rng = np.random.default_rng(0)
+    n = 30_000
+    X = rng.normal(size=(n, 4))
+    t = rng.binomial(1, 0.85, n)
+    true_uplift = 0.15 * (X[:, 0] > 0)
+    y = rng.binomial(1, 0.1 + 0.05 * (X[:, 1] > 0) + t * true_uplift)
+    return X, t, y, true_uplift
+
+
+@pytest.mark.parametrize("learner", [SLearner(FAST), TLearner(FAST)], ids=lambda m: m.name)
+def test_meta_learners_recover_who_responds(synthetic, learner):
+    X, t, y, true_uplift = synthetic
+    pred = learner.fit(X, t, y).predict(X)
+    responders, others = pred[true_uplift > 0].mean(), pred[true_uplift == 0].mean()
+    assert responders - others > 0.08
+    assert qini_coefficient(y, t, pred) > 0.2
