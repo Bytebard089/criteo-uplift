@@ -107,4 +107,42 @@ class XLearner:
         return e * self.tau0.predict(X) + (1 - e) * self.tau1.predict(X)
 
 
+class CausalForest:
+    """econml's CausalForestDML: a random forest whose splits maximise differences in effect.
+
+    Outcome and treatment are first "residualised" (the part explained by the features is
+    removed), then the forest estimates the effect on what is left. Slow, so it is trained
+    on a smaller sample than the meta-learners.
+    """
+
+    name = "Causal forest"
+
+    def __init__(self, n_estimators: int = 200, min_samples_leaf: int = 500, seed: int = 0):
+        self.n_estimators = n_estimators
+        self.min_samples_leaf = min_samples_leaf
+        self.seed = seed
+
+    def fit(self, X, t, y):
+        from econml.dml import CausalForestDML
+        from sklearn.dummy import DummyClassifier
+
+        self.model = CausalForestDML(
+            model_y=_reg({"n_estimators": 200}),
+            # Randomised assignment: the best treatment model is the constant treated share.
+            model_t=DummyClassifier(strategy="prior"),
+            discrete_treatment=True,
+            n_estimators=self.n_estimators,
+            min_samples_leaf=self.min_samples_leaf,
+            max_samples=0.3,
+            cv=2,
+            random_state=self.seed,
+            n_jobs=4,
+        )
+        self.model.fit(np.asarray(y, float), np.asarray(t, int), X=X)
+        return self
+
+    def predict(self, X):
+        return np.asarray(self.model.effect(X)).ravel()
+
+
 LEARNERS = {cls.name: cls for cls in (SLearner, TLearner, XLearner)}
