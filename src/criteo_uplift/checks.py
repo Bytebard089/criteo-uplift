@@ -9,6 +9,8 @@ from __future__ import annotations
 import math
 
 import duckdb
+import numpy as np
+from lightgbm import LGBMRegressor
 from scipy import stats
 
 from .data import FEATURES
@@ -81,4 +83,43 @@ def average_effect(con: duckdb.DuckDBPyConnection, path: str, outcome: str) -> d
         "high": diff + Z95 * se,
         "relative_lift": diff / r0,
         "se": se,
+    }
+
+
+def _welch(y, t):
+    t = t.astype(bool)
+    diff = y[t].mean() - y[~t].mean()
+    se = math.sqrt(y[t].var(ddof=1) / t.sum() + y[~t].var(ddof=1) / (~t).sum())
+    return diff, se
+
+
+def cupac(X: np.ndarray, t: np.ndarray, y: np.ndarray, folds: int = 2, seed: int = 0) -> dict:
+    """CUPED with a model prediction as the covariate (often called CUPAC).
+
+    CUPED lowers the variance of an A/B estimate by subtracting the part of the outcome a
+    pre-experiment variable already explains. This data has no pre-period metric, so the
+    covariate is a model's prediction of the outcome from the pre-treatment features alone.
+    The model never sees treatment, and predictions are cross-fitted (each row is predicted
+    by a model trained on other rows), so the adjusted estimate stays unbiased.
+    """
+    rng = np.random.default_rng(seed)
+    fold = rng.integers(0, folds, size=len(y))
+    m = np.empty(len(y))
+    for k in range(folds):
+        model = LGBMRegressor(n_estimators=200, learning_rate=0.05, num_leaves=31, min_child_samples=500, verbose=-1)
+        model.fit(X[fold != k], y[fold != k])
+        m[fold == k] = model.predict(X[fold == k])
+
+    y = y.astype(float)
+    theta = np.cov(y, m)[0, 1] / m.var(ddof=1)
+    y_adj = y - theta * (m - m.mean())
+    raw, raw_se = _welch(y, t)
+    adj, adj_se = _welch(y_adj, t)
+    return {
+        "theta": float(theta),
+        "effect_raw": raw,
+        "se_raw": raw_se,
+        "effect_adjusted": adj,
+        "se_adjusted": adj_se,
+        "variance_reduction": 1 - (adj_se / raw_se) ** 2,
     }

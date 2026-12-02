@@ -39,3 +39,15 @@ def test_treatment_share_interval_covers_observed(parquet):
     res = checks.treatment_share(duckdb.connect(), path)
     assert res["share"] == pytest.approx(t.mean())
     assert res["low"] < res["share"] < res["high"]
+
+
+def test_cupac_reduces_variance_without_moving_the_estimate():
+    rng = np.random.default_rng(0)
+    n = 60_000
+    X = rng.normal(size=(n, 3))
+    t = rng.binomial(1, 0.5, n)
+    y = (rng.random(n) < 0.1 + 0.3 * (X[:, 0] > 0) + 0.05 * t).astype(float)
+    res = checks.cupac(X, t, y)
+    # The features explain var(p) / var(y) = 0.0225 / 0.1875 = 12% of the outcome's variance.
+    assert 0.07 < res["variance_reduction"] < 0.13
+    assert abs(res["effect_adjusted"] - 0.05) < 4 * res["se_adjusted"]
