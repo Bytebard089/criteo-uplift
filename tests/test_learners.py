@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from criteo_uplift.learners import SLearner, TLearner
+from criteo_uplift.learners import SLearner, TLearner, XLearner
 from criteo_uplift.metrics import qini_coefficient
 
 FAST = {"n_estimators": 80, "min_child_samples": 50}
@@ -19,10 +19,16 @@ def synthetic():
     return X, t, y, true_uplift
 
 
-@pytest.mark.parametrize("learner", [SLearner(FAST), TLearner(FAST)], ids=lambda m: m.name)
+@pytest.mark.parametrize("learner", [SLearner(FAST), TLearner(FAST), XLearner(FAST)], ids=lambda m: m.name)
 def test_meta_learners_recover_who_responds(synthetic, learner):
     X, t, y, true_uplift = synthetic
     pred = learner.fit(X, t, y).predict(X)
     responders, others = pred[true_uplift > 0].mean(), pred[true_uplift == 0].mean()
     assert responders - others > 0.08
     assert qini_coefficient(y, t, pred) > 0.2
+
+
+def test_x_learner_uses_treated_share_as_propensity(synthetic):
+    X, t, y, _ = synthetic
+    model = XLearner(FAST).fit(X, t, y)
+    assert model.propensity == pytest.approx(t.mean())

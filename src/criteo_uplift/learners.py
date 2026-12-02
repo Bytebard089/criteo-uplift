@@ -72,4 +72,39 @@ class TLearner:
         return self.treated.predict_proba(X)[:, 1] - self.control.predict_proba(X)[:, 1]
 
 
-LEARNERS = {cls.name: cls for cls in (SLearner, TLearner)}
+class XLearner:
+    """Kunzel et al. (2019). Built for unequal groups like this one (85% treated, 15% control).
+
+    1. Fit outcome models for treated and control users (as the T-learner does).
+    2. Impute each user's effect: a treated user's outcome minus what the control model
+       predicts for them, and the reverse for control users.
+    3. Fit a regression on each set of imputed effects.
+    4. Blend the two by the propensity e (the chance of being treated): the control-side
+       model gets weight e because it was trained on the smaller group's imputed effects
+       using the larger group's outcome model, which is the more reliable direction.
+    """
+
+    name = "X-learner"
+
+    def __init__(self, params: dict | None = None):
+        self.params = params
+
+    def fit(self, X, t, y):
+        t = np.asarray(t).astype(bool)
+        y = np.asarray(y, float)
+        mu1 = _clf(self.params).fit(X[t], y[t])
+        mu0 = _clf(self.params).fit(X[~t], y[~t])
+        d1 = y[t] - mu0.predict_proba(X[t])[:, 1]
+        d0 = mu1.predict_proba(X[~t])[:, 1] - y[~t]
+        self.tau1 = _reg(self.params).fit(X[t], d1)
+        self.tau0 = _reg(self.params).fit(X[~t], d0)
+        # Treatment was assigned at random, so the propensity is the same for everyone.
+        self.propensity = float(t.mean())
+        return self
+
+    def predict(self, X):
+        e = self.propensity
+        return e * self.tau0.predict(X) + (1 - e) * self.tau1.predict(X)
+
+
+LEARNERS = {cls.name: cls for cls in (SLearner, TLearner, XLearner)}
