@@ -7,6 +7,7 @@ from criteo_uplift.metrics import (
     RankedOutcomes,
     auuc,
     bootstrap_metrics,
+    budget_curve,
     perfect_qini_score,
     qini_coefficient,
     uplift_at_k,
@@ -65,3 +66,10 @@ def test_bootstrap_point_estimates_equal_direct_metrics():
     assert m["qini"]["low"] <= m["qini"]["point"] <= m["qini"]["high"]
     assert m["qini_minus_reference"]["low"] > 0
     assert "qini_minus_reference" not in res["models"]["random"]
+
+
+def test_budget_curve_at_full_targeting_equals_average_effect(experiment):
+    y, t, score = experiment
+    effect = y[t == 1].mean() - y[t == 0].mean()
+    full = budget_curve(y, t, score, np.array([1.0]), population=100_000)[0]
+    assert full == pytest.approx(effect * 100_000)

@@ -147,3 +147,14 @@ def bootstrap_metrics(
             entry["qini_beats_reference_share"] = float(np.mean(np.array(dq) > 0))
         out["models"][name] = entry
     return out
+
+
+def budget_curve(y, t, score, shares: np.ndarray, population: int = 100_000) -> np.ndarray:
+    """Extra outcomes caused by the ad when targeting the top share of users, per `population` users.
+
+    Extra outcomes in the top group = (treated rate - control rate) x group size, read off
+    the uplift curve. Random targeting would earn the overall effect x group size instead.
+    """
+    x, u = RankedOutcomes(y, t, score).uplift()
+    n_total = x[-1]
+    return np.interp(np.asarray(shares) * n_total, x, u) / n_total * population
