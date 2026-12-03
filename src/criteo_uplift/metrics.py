@@ -149,6 +149,18 @@ def bootstrap_metrics(
             entry["qini_minus_reference"] = interval(dq, point[name][0] - point[reference][0])
             entry["qini_beats_reference_share"] = float(np.mean(np.array(dq) > 0))
         out["models"][name] = entry
+    # Every pair, so "A beats B" claims rest on paired resamples rather than overlapping intervals.
+    out["pairwise"] = {
+        a: {
+            b: {
+                "qini_difference": interval([r[a][0] - r[b][0] for r in reps], point[a][0] - point[b][0]),
+                "a_beats_b_share": float(np.mean([r[a][0] > r[b][0] for r in reps])),
+            }
+            for b in scores
+            if b != a
+        }
+        for a in scores
+    }
     return out
 
 

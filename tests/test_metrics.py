@@ -66,6 +66,9 @@ def test_bootstrap_point_estimates_equal_direct_metrics():
     assert m["qini"]["low"] <= m["qini"]["point"] <= m["qini"]["high"]
     assert m["qini_minus_reference"]["low"] > 0
     assert "qini_minus_reference" not in res["models"]["random"]
+    pair = res["pairwise"]["model"]["random"]
+    assert pair["qini_difference"]["point"] == pytest.approx(m["qini_minus_reference"]["point"])
+    assert res["pairwise"]["random"]["model"]["a_beats_b_share"] == pytest.approx(1 - pair["a_beats_b_share"])
 
 
 def test_budget_curve_at_full_targeting_equals_average_effect(experiment):
