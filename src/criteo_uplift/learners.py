@@ -30,6 +30,18 @@ def _reg(params):
     return LGBMRegressor(**{**DEFAULT_PARAMS, **(params or {})})
 
 
+def propensity_model() -> LGBMClassifier:
+    """Predicts the chance of being treated from the features.
+
+    Treatment was randomised within each pooled ad test, but the tests had different shares
+    and populations, so the features predict treatment slightly (held-out AUC 0.509). A
+    deliberately smooth model: it should capture that small tilt, not noise.
+    """
+    return LGBMClassifier(
+        n_estimators=200, learning_rate=0.05, num_leaves=15, min_child_samples=2000, verbose=-1, n_jobs=4
+    )
+
+
 class SLearner:
     """One model with treatment as an extra feature; uplift = p(x, treated) - p(x, control).
 
@@ -98,12 +110,11 @@ class XLearner:
         d0 = mu1.predict_proba(X[~t])[:, 1] - y[~t]
         self.tau1 = _reg(self.params).fit(X[t], d1)
         self.tau0 = _reg(self.params).fit(X[~t], d0)
-        # Treatment was assigned at random, so the propensity is the same for everyone.
-        self.propensity = float(t.mean())
+        self.propensity = propensity_model().fit(X, t)
         return self
 
     def predict(self, X):
-        e = self.propensity
+        e = np.clip(self.propensity.predict_proba(X)[:, 1], 0.01, 0.99)
         return e * self.tau0.predict(X) + (1 - e) * self.tau1.predict(X)
 
 
@@ -124,12 +135,10 @@ class CausalForest:
 
     def fit(self, X, t, y):
         from econml.dml import CausalForestDML
-        from sklearn.dummy import DummyClassifier
 
         self.model = CausalForestDML(
             model_y=_reg({"n_estimators": 200}),
-            # Randomised assignment: the best treatment model is the constant treated share.
-            model_t=DummyClassifier(strategy="prior"),
+            model_t=propensity_model(),
             discrete_treatment=True,
             n_estimators=self.n_estimators,
             min_samples_leaf=self.min_samples_leaf,

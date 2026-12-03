@@ -100,7 +100,9 @@ def cupac(X: np.ndarray, t: np.ndarray, y: np.ndarray, folds: int = 2, seed: int
     pre-experiment variable already explains. This data has no pre-period metric, so the
     covariate is a model's prediction of the outcome from the pre-treatment features alone.
     The model never sees treatment, and predictions are cross-fitted (each row is predicted
-    by a model trained on other rows), so the adjusted estimate stays unbiased.
+    by a model trained on other rows). Under pure random assignment the adjusted estimate is
+    unbiased; here assignment is slightly tilted (see `adjusted_effect`), so CUPAC is reported
+    for the variance it removes, and AIPW is the effect estimate to trust.
     """
     rng = np.random.default_rng(seed)
     fold = rng.integers(0, folds, size=len(y))
@@ -122,4 +124,77 @@ def cupac(X: np.ndarray, t: np.ndarray, y: np.ndarray, folds: int = 2, seed: int
         "effect_adjusted": adj,
         "se_adjusted": adj_se,
         "variance_reduction": 1 - (adj_se / raw_se) ** 2,
+    }
+
+
+def cross_fitted_propensity(X: np.ndarray, t: np.ndarray, folds: int = 2, seed: int = 0) -> np.ndarray:
+    """Each user's chance of being treated, predicted by a model that never saw that user."""
+    from .learners import propensity_model
+
+    rng = np.random.default_rng(seed)
+    fold = rng.integers(0, folds, size=len(t))
+    e = np.empty(len(t))
+    for k in range(folds):
+        e[fold == k] = propensity_model().fit(X[fold != k], t[fold != k]).predict_proba(X[fold == k])[:, 1]
+    return np.clip(e, 0.01, 0.99)
+
+
+def ipw_weights(t: np.ndarray, e: np.ndarray) -> np.ndarray:
+    """Inverse propensity weights: 1 / (chance of the group the user actually landed in).
+
+    Weighted this way, treated and control users have the same feature mix, which removes
+    any tilt in assignment that the features explain.
+    """
+    return np.where(t == 1, 1 / e, 1 / (1 - e))
+
+
+def adjusted_effect(X: np.ndarray, t: np.ndarray, y: np.ndarray, e: np.ndarray, folds: int = 2, seed: int = 0) -> dict:
+    """Average effect corrected for the tilt in assignment, three ways, plus the effect by propensity band.
+
+    - IPW: treated-minus-control difference with inverse propensity weights.
+    - AIPW (doubly robust): outcome models' predicted difference, corrected by weighted residuals.
+      It stays right if either the propensity model or the outcome models are right.
+    - Regression adjustment: the outcome models' predicted difference alone.
+    Agreement between the three is the evidence that the correction is not an artefact.
+    """
+    from sklearn.metrics import roc_auc_score
+
+    rng = np.random.default_rng(seed)
+    fold = rng.integers(0, folds, size=len(t))
+    tb, y = t.astype(bool), y.astype(float)
+    m1, m0 = np.empty(len(t)), np.empty(len(t))
+    params = {"n_estimators": 200, "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 500, "verbose": -1}
+    for k in range(folds):
+        train, test = fold != k, fold == k
+        m1[test] = LGBMRegressor(**params).fit(X[train & tb], y[train & tb]).predict(X[test])
+        m0[test] = LGBMRegressor(**params).fit(X[train & ~tb], y[train & ~tb]).predict(X[test])
+
+    w = ipw_weights(t, e)
+    ipw = np.sum(w[tb] * y[tb]) / w[tb].sum() - np.sum(w[~tb] * y[~tb]) / w[~tb].sum()
+    psi = m1 - m0 + tb * (y - m1) / e - (~tb) * (y - m0) / (1 - e)
+    aipw, aipw_se = psi.mean(), psi.std(ddof=1) / math.sqrt(len(psi))
+
+    bands = []
+    for lo, hi in [(0.0, 0.84), (0.84, 0.86), (0.86, 0.90), (0.90, 1.0)]:
+        s = (e >= lo) & (e < hi)
+        bands.append(
+            {
+                "propensity_band": [lo, hi],
+                "share_of_users": float(s.mean()),
+                "control_users": int((s & ~tb).sum()),
+                "effect": float(y[s & tb].mean() - y[s & ~tb].mean()) if (s & ~tb).any() else None,
+            }
+        )
+    return {
+        "propensity_auc": float(roc_auc_score(t, e)),
+        "propensity_quantiles": dict(
+            zip(["p1", "p50", "p99"], np.quantile(e, [0.01, 0.5, 0.99]).tolist(), strict=True)
+        ),
+        "effect_raw": float(y[tb].mean() - y[~tb].mean()),
+        "effect_ipw": float(ipw),
+        "effect_aipw": float(aipw),
+        "aipw_low": float(aipw - Z95 * aipw_se),
+        "aipw_high": float(aipw + Z95 * aipw_se),
+        "effect_regression": float((m1 - m0).mean()),
+        "by_propensity_band": bands,
     }

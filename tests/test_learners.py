@@ -34,7 +34,9 @@ def test_causal_forest_recovers_who_responds(synthetic):
     assert pred[true_uplift > 0].mean() - pred[true_uplift == 0].mean() > 0.08
 
 
-def test_x_learner_uses_treated_share_as_propensity(synthetic):
+def test_x_learner_propensity_is_flat_under_random_assignment(synthetic):
     X, t, y, _ = synthetic
     model = XLearner(FAST).fit(X, t, y)
-    assert model.propensity == pytest.approx(t.mean())
+    e = model.propensity.predict_proba(X)[:, 1]
+    assert abs(e.mean() - t.mean()) < 0.01
+    assert e.std() < 0.03

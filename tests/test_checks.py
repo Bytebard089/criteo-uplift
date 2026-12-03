@@ -51,3 +51,18 @@ def test_cupac_reduces_variance_without_moving_the_estimate():
     # The features explain var(p) / var(y) = 0.0225 / 0.1875 = 12% of the outcome's variance.
     assert 0.07 < res["variance_reduction"] < 0.13
     assert abs(res["effect_adjusted"] - 0.05) < 4 * res["se_adjusted"]
+
+
+def test_adjusted_effect_removes_a_tilt_the_raw_difference_keeps():
+    """Users with x0 > 0 are treated more often and visit more anyway; the true effect is 0.02."""
+    rng = np.random.default_rng(1)
+    n = 120_000
+    X = rng.normal(size=(n, 3))
+    e_true = np.where(X[:, 0] > 0, 0.9, 0.8)
+    t = rng.binomial(1, e_true)
+    y = rng.binomial(1, 0.05 + 0.10 * (X[:, 0] > 0) + 0.02 * t).astype(float)
+    e = checks.cross_fitted_propensity(X, t)
+    res = checks.adjusted_effect(X, t, y, e)
+    assert res["effect_raw"] > 0.03
+    for key in ("effect_ipw", "effect_aipw", "effect_regression"):
+        assert abs(res[key] - 0.02) < 0.006

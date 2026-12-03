@@ -1,0 +1,232 @@
+{
+  "treatment_share": {
+    "n": 13979592,
+    "treated": 11882655,
+    "share": 0.8500001287591226,
+    "low": 0.8498129503356552,
+    "high": 0.85018730718259,
+    "stated_share": 0.85,
+    "chi2_vs_stated": 1.817775848947767e-06,
+    "p_vs_stated": 0.9989242531217909
+  },
+  "balance": [
+    {
+      "feature": "f0",
+      "mean_treated": 19.614754927917357,
+      "mean_control": 19.651704598341983,
+      "smd": -0.006865618372250711
+    },
+    {
+      "feature": "f1",
+      "mean_treated": 10.070336468853249,
+      "mean_control": 10.067935192469877,
+      "smd": 0.02399440067930317
+    },
+    {
+      "feature": "f2",
+      "mean_treated": 8.446301724837399,
+      "mean_control": 8.448173251434486,
+      "smd": -0.006240994545338689
+    },
+    {
+      "feature": "f3",
+      "mean_treated": 4.169411640899901,
+      "mean_control": 4.232820957687828,
+      "smd": -0.04883634026324052
+    },
+    {
+      "feature": "f4",
+      "mean_treated": 10.339245221446188,
+      "mean_control": 10.33652566617022,
+      "smd": 0.007965661878540833
+    },
+    {
+      "feature": "f5",
+      "mean_treated": 4.0266023053078985,
+      "mean_control": 4.039338647301743,
+      "smd": -0.03055683066041522
+    },
+    {
+      "feature": "f6",
+      "mean_treated": -4.1827923926987065,
+      "mean_control": -3.9998797265488255,
+      "smd": -0.040448068886493174
+    },
+    {
+      "feature": "f7",
+      "mean_treated": 5.105555333120273,
+      "mean_control": 5.080284340120637,
+      "smd": 0.021269529975819237
+    },
+    {
+      "feature": "f8",
+      "mean_treated": 3.933391878647928,
+      "mean_control": 3.9346517722432726,
+      "smd": -0.022433335895267217
+    },
+    {
+      "feature": "f9",
+      "mean_treated": 16.05258862254133,
+      "mean_control": 15.886252389523134,
+      "smd": 0.024001057734559617
+    },
+    {
+      "feature": "f10",
+      "mean_treated": 5.333659929290435,
+      "mean_control": 5.331898215658715,
+      "smd": 0.010563463240729213
+    },
+    {
+      "feature": "f11",
+      "mean_treated": -0.17098480762494814,
+      "mean_control": -0.17086775002078694,
+      "smd": -0.005159527979024205
+    }
+  ],
+  "average_effect": {
+    "visit": {
+      "outcome": "visit",
+      "treated_rate": 0.048543360048743316,
+      "control_rate": 0.03820095691954503,
+      "effect": 0.010342403129198284,
+      "low": 0.010055628153296267,
+      "high": 0.010629178105100301,
+      "relative_lift": 0.27073675539019615,
+      "se": 0.00014631645066032683
+    },
+    "conversion": {
+      "outcome": "conversion",
+      "treated_rate": 0.0030894610674129645,
+      "control_rate": 0.0019375880152813366,
+      "effect": 0.0011518730521316279,
+      "low": 0.0010845057765440928,
+      "high": 0.001219240327719163,
+      "relative_lift": 0.594488117725262,
+      "se": 3.4371690289992586e-05
+    }
+  },
+  "cupac_on_test_set": {
+    "visit": {
+      "theta": 1.0027564843555647,
+      "effect_raw": 0.010341613677209253,
+      "se_raw": 0.0002671380525026645,
+      "effect_adjusted": 0.006229993398752888,
+      "se_adjusted": 0.00022216502423096936,
+      "variance_reduction": 0.3083603766119556
+    },
+    "conversion": {
+      "theta": 0.978513591972801,
+      "effect_raw": 0.0011516331394059416,
+      "se_raw": 6.275561279667524e-05,
+      "effect_adjusted": 0.0009085858190590853,
+      "se_adjusted": 5.868182327919472e-05,
+      "variance_reduction": 0.1256163083834434
+    }
+  },
+  "adjusted_effect_on_test_set": {
+    "visit": {
+      "propensity_auc": 0.5101775778164778,
+      "propensity_quantiles": {
+        "p1": 0.8400756150634712,
+        "p50": 0.8486722429803375,
+        "p99": 0.8966993195329469
+      },
+      "effect_raw": 0.010341613677209253,
+      "effect_ipw": 0.007348482474672277,
+      "effect_aipw": 0.007284582378801022,
+      "aipw_low": 0.006825539673350106,
+      "aipw_high": 0.007743625084251938,
+      "effect_regression": 0.007241773049380721,
+      "by_propensity_band": [
+        {
+          "propensity_band": [
+            0.0,
+            0.84
+          ],
+          "share_of_users": 0.00973275808213782,
+          "control_users": 6319,
+          "effect": 0.0013733858935919552
+        },
+        {
+          "propensity_band": [
+            0.84,
+            0.86
+          ],
+          "share_of_users": 0.9320838612854261,
+          "control_users": 593078,
+          "effect": 0.0036086295652444887
+        },
+        {
+          "propensity_band": [
+            0.86,
+            0.9
+          ],
+          "share_of_users": 0.04946710419330271,
+          "control_users": 26746,
+          "effect": 0.0620259605297874
+        },
+        {
+          "propensity_band": [
+            0.9,
+            1.0
+          ],
+          "share_of_users": 0.008716276439133423,
+          "control_users": 2939,
+          "effect": 0.13900370519781974
+        }
+      ]
+    },
+    "conversion": {
+      "propensity_auc": 0.5101775778164778,
+      "propensity_quantiles": {
+        "p1": 0.8400756150634712,
+        "p50": 0.8486722429803375,
+        "p99": 0.8966993195329469
+      },
+      "effect_raw": 0.0011516331394059416,
+      "effect_ipw": 0.0010037065454751963,
+      "effect_aipw": 0.0010063186338801983,
+      "aipw_low": 0.0008851510375293221,
+      "aipw_high": 0.0011274862302310745,
+      "effect_regression": 0.000998582964808317,
+      "by_propensity_band": [
+        {
+          "propensity_band": [
+            0.0,
+            0.84
+          ],
+          "share_of_users": 0.00973275808213782,
+          "control_users": 6319,
+          "effect": 0.006137729480735987
+        },
+        {
+          "propensity_band": [
+            0.84,
+            0.86
+          ],
+          "share_of_users": 0.9320838612854261,
+          "control_users": 593078,
+          "effect": 0.00047452962575034174
+        },
+        {
+          "propensity_band": [
+            0.86,
+            0.9
+          ],
+          "share_of_users": 0.04946710419330271,
+          "control_users": 26746,
+          "effect": 0.007015819403853141
+        },
+        {
+          "propensity_band": [
+            0.9,
+            1.0
+          ],
+          "share_of_users": 0.008716276439133423,
+          "control_users": 2939,
+          "effect": 0.017478259352187157
+        }
+      ]
+    }
+  }
+}
