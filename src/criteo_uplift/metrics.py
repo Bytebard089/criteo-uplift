@@ -111,12 +111,14 @@ def bootstrap_metrics(
     reference: str,
     n_boot: int = 200,
     seed: int = 0,
+    weights: np.ndarray | None = None,
 ) -> dict:
     """Qini coefficient and AUUC for every model, with 95% intervals, plus paired differences.
 
     Uses the Poisson bootstrap: each replicate gives every user a Poisson(1) weight instead of
     resampling rows, which keeps the sort order fixed and makes millions of rows cheap.
     The same weights are used for every model in a replicate, so differences are paired.
+    `weights` (e.g. inverse propensity weights) multiply every replicate's weights.
     """
     rng = np.random.default_rng(seed)
     ranked = {name: RankedOutcomes(y, t, s) for name, s in scores.items()}
@@ -129,8 +131,9 @@ def bootstrap_metrics(
             name: (_normalised_area(*r.qini(w), *bq), _normalised_area(*r.uplift(w), *bu)) for name, r in ranked.items()
         }
 
-    point = one(None)
-    reps = [one(rng.poisson(1.0, size=len(y))) for _ in range(n_boot)]
+    base = np.ones(len(y)) if weights is None else np.asarray(weights, float)
+    point = one(None if weights is None else base)
+    reps = [one(base * rng.poisson(1.0, size=len(y))) for _ in range(n_boot)]
 
     def interval(values, est):
         lo, hi = np.percentile(values, [2.5, 97.5])
@@ -149,12 +152,12 @@ def bootstrap_metrics(
     return out
 
 
-def budget_curve(y, t, score, shares: np.ndarray, population: int = 100_000) -> np.ndarray:
+def budget_curve(y, t, score, shares: np.ndarray, population: int = 100_000, weights=None) -> np.ndarray:
     """Extra outcomes caused by the ad when targeting the top share of users, per `population` users.
 
     Extra outcomes in the top group = (treated rate - control rate) x group size, read off
     the uplift curve. Random targeting would earn the overall effect x group size instead.
     """
-    x, u = RankedOutcomes(y, t, score).uplift()
+    x, u = RankedOutcomes(y, t, score).uplift(weights)
     n_total = x[-1]
     return np.interp(np.asarray(shares) * n_total, x, u) / n_total * population

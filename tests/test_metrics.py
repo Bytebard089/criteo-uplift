@@ -73,3 +73,19 @@ def test_budget_curve_at_full_targeting_equals_average_effect(experiment):
     effect = y[t == 1].mean() - y[t == 0].mean()
     full = budget_curve(y, t, score, np.array([1.0]), population=100_000)[0]
     assert full == pytest.approx(effect * 100_000)
+
+
+def test_weighted_budget_curve_ends_at_weighted_effect(experiment):
+    y, t, score = experiment
+    w = np.random.default_rng(5).uniform(0.5, 2.0, size=len(y))
+    effect = np.average(y[t == 1], weights=w[t == 1]) - np.average(y[t == 0], weights=w[t == 0])
+    full = budget_curve(y, t, score, np.array([1.0]), weights=w)[0]
+    assert full == pytest.approx(effect * 100_000)
+
+
+def test_unit_weights_change_nothing(experiment):
+    y, t, score = experiment
+    noise = np.random.default_rng(6).normal(size=len(y))
+    plain = bootstrap_metrics(y, t, {"m": score, "r": noise}, reference="r", n_boot=5)
+    ones = bootstrap_metrics(y, t, {"m": score, "r": noise}, reference="r", n_boot=5, weights=np.ones(len(y)))
+    assert plain["models"]["m"]["qini"] == pytest.approx(ones["models"]["m"]["qini"])
