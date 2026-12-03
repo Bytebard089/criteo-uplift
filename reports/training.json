@@ -1,0 +1,62 @@
+{
+  "visit": {
+    "params": {
+      "num_leaves": 63,
+      "n_estimators": 173
+    },
+    "grid": [
+      {
+        "num_leaves": 15,
+        "n_estimators": 856,
+        "log_loss": 0.10233842708219447
+      },
+      {
+        "num_leaves": 31,
+        "n_estimators": 372,
+        "log_loss": 0.1023368272063293
+      },
+      {
+        "num_leaves": 63,
+        "n_estimators": 173,
+        "log_loss": 0.10229018743718447
+      }
+    ],
+    "seconds": {
+      "S-learner": 26.07357766700443,
+      "T-learner": 31.452868667023722,
+      "X-learner": 50.86236645898316,
+      "Causal forest": 69.96243154205149
+    },
+    "train_rows": 2999999
+  },
+  "conversion": {
+    "params": {
+      "num_leaves": 15,
+      "n_estimators": 419
+    },
+    "grid": [
+      {
+        "num_leaves": 15,
+        "n_estimators": 419,
+        "log_loss": 0.011634106268792709
+      },
+      {
+        "num_leaves": 31,
+        "n_estimators": 127,
+        "log_loss": 0.01176510734148307
+      },
+      {
+        "num_leaves": 63,
+        "n_estimators": 101,
+        "log_loss": 0.011830055809630063
+      }
+    ],
+    "seconds": {
+      "S-learner": 25.980644166993443,
+      "T-learner": 30.538333583041094,
+      "X-learner": 55.8350883750245,
+      "Causal forest": 71.12583208299475
+    },
+    "train_rows": 2999999
+  }
+}
