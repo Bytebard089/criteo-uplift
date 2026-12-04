@@ -1,0 +1,3 @@
+# The demo only reads app/demo_data.json, so the hosted app needs just these.
+streamlit>=1.67
+pandas>=2.2
