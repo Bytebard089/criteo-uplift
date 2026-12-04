@@ -9,7 +9,7 @@ Uplift modelling on Criteo's public ad experiment: 13,979,592 users, 85% shown a
 ## What I found
 
 - The plain A/B readout overstates the ad by 42%. Treated minus control gives +1.03 visit points, but the dataset pools several ad tests, and the features predict who was treated a little (held-out AUC 0.510; feature imbalance up to 0.049 standard deviations, about 65 times what chance allows with 14M users). Users who were more likely to be treated also visit more on their own. Correcting for that gives +0.73 points [0.68, 0.77], and three different corrections agree (inverse propensity weighting 0.73, doubly robust 0.73, regression adjustment 0.72).
-- Ranked by the best model, the top 25% of users account for 94% of the extra visits that showing ads to everyone would cause. With a budget for 20% of users, the model earns 676 extra visits per 100,000 users against 147 from random targeting: 4.6 times as many.
+- Ranked by the best model, the top 25% of users account for 95% of the extra visits that showing ads to everyone would cause. With a budget for 20% of users, the model earns 676 extra visits per 100,000 users against 147 from random targeting: 4.6 times as many.
 - The simplest model ranked best. On 4.2M held-out users the S-learner had the highest Qini coefficient for visits and conversions. It beat the causal forest in 98% of paired bootstrap resamples (visits) and every other model in 100%. Its estimates are slightly shrunk towards zero, which is expected of an S-learner (average 0.69 points against the measured 0.73), but targeting only uses the order.
 - CUPED-style variance reduction with a model-predicted covariate cut the variance of the visit estimate by 31%, so a future test could reach the same precision with about 30% fewer users.
 
