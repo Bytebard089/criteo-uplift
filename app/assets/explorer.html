@@ -1,29 +1,34 @@
 <section class="cu-explorer" id="cu-explorer" aria-label="Budget explorer">
+  <h2 class="cu-explorer-title">Try it: spend an ad budget</h2>
   <div class="cu-controls">
     <div class="cu-toggle" role="group" aria-label="Outcome">
-      <button type="button" data-outcome="visit" aria-pressed="true">Visits</button>
+      <button type="button" data-outcome="visit" aria-pressed="true">Site visits</button>
       <button type="button" data-outcome="conversion" aria-pressed="false">Conversions</button>
     </div>
     <label class="cu-slider" for="cu-share">
-      <span>Ad budget: show ads to <output id="cu-share-out" for="cu-share">20%</output> of users</span>
+      <span><b class="cu-step">1</b> Your budget: show the ad to <output id="cu-share-out" for="cu-share">20%</output> of people</span>
       <input id="cu-share" type="range" min="1" max="100" step="1" value="20"
-        aria-label="Share of users shown the ad" aria-valuetext="20% of users">
+        aria-label="Share of people shown the ad" aria-valuetext="20% of people">
     </label>
   </div>
   <div class="cu-grid">
     <figure class="cu-crowd">
       <canvas id="cu-canvas" role="img" aria-label="600 test users ranked by predicted uplift; the targeted share is highlighted"></canvas>
-      <figcaption>600 real test users, ranked by the <span id="cu-crowd-model">S-learner</span>'s predicted uplift, most persuadable first.
-        <span class="cu-key cu-key-on"></span>shown the ad <span class="cu-key cu-key-off"></span>not shown.
-        Pulses mark the users the model expects the ad to move most.</figcaption>
+      <figcaption><b class="cu-step">2</b> Each dot is a real person from the experiment, sorted by the
+        <span id="cu-crowd-model">S-learner</span>: the people it expects the ad to persuade most are at the top left.
+        <span class="cu-key cu-key-on"></span>gets the ad <span class="cu-key cu-key-off"></span>doesn't.
+        The rings show the ad working on the most persuadable.</figcaption>
     </figure>
     <figure class="cu-chart" id="cu-chart">
+      <figcaption class="cu-chart-cap"><b class="cu-step">3</b> Extra <span id="cu-cap-unit">visits</span> the ad causes
+        per 100,000 people, for each budget. The higher a method's line, the better it picks people. The dashed line is
+        showing the ad to people at random.</figcaption>
       <div class="cu-legend" id="cu-legend" role="group" aria-label="Choose the model for the readout"></div>
     </figure>
   </div>
   <div class="cu-readout" aria-live="polite">
     <p class="cu-big"><span class="cu-num" id="cu-n">0</span> extra <span id="cu-unit">visits</span>
-      per 100,000 users, using the <span id="cu-model">S-learner</span></p>
+      per 100,000 people, using the <span id="cu-model">S-learner</span></p>
     <p class="cu-compare" id="cu-compare"></p>
   </div>
 </section>

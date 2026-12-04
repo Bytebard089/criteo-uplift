@@ -141,7 +141,7 @@ function initExplorer(root) {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 560 340");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "Extra outcomes caused per 100,000 users, by share of users targeted, for each model and for random targeting");
+  svg.setAttribute("aria-label", "Extra outcomes caused per 100,000 people, by share of people shown the ad, for each method and for random targeting");
   svg.id = "cu-svg";
   $("cu-chart").prepend(svg);
   const M = { l: 58, r: 16, t: 14, b: 40 }, W = 560, H = 340;
@@ -187,7 +187,7 @@ function initExplorer(root) {
   }
   el("line", { x1: M.l, x2: W - M.r, y1: H - M.b, y2: H - M.b, class: "cu-axis" });
   const xlab = el("text", { x: (M.l + W - M.r) / 2, y: H - 4, class: "cu-axislabel", "text-anchor": "middle" });
-  xlab.textContent = "Share of users shown the ad";
+  xlab.textContent = "Share of people shown the ad";
 
   // Cursor and markers move by transform only.
   const cursor = el("g", { class: "cu-cursor" });
@@ -238,7 +238,7 @@ function initExplorer(root) {
   function update() {
     const o = state.outcome, s = state.share;
     $("cu-share-out").textContent = `${Math.round(s * 100)}%`;
-    $("cu-share").setAttribute("aria-valuetext", `${Math.round(s * 100)}% of users`);
+    $("cu-share").setAttribute("aria-valuetext", `${Math.round(s * 100)}% of people`);
     for (const [k, v] of Object.entries(groups)) v.g.classList.toggle("is-on", k === o);
     for (const b of root.querySelectorAll(".cu-toggle button")) b.setAttribute("aria-pressed", String(b.dataset.outcome === o));
     for (const b of legend.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.model === state.model));
@@ -254,6 +254,7 @@ function initExplorer(root) {
     const mine = at(curve(o, state.model), s);
     const rand = at(data.outcomes[o].curves.random_per_100k, s);
     $("cu-unit").textContent = UNIT[o];
+    $("cu-cap-unit").textContent = UNIT[o];
     $("cu-model").textContent = state.model;
     tweenTo(mine);
     const cmp = $("cu-compare");
