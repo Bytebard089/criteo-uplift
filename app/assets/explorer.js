@@ -1,4 +1,6 @@
 // Streamlit can run this script before it attaches the HTML, so wait for the elements first.
+// Never write anything tag-like (a "<" followed by a letter or "/") in this file: Streamlit's
+// sanitiser (DOMPurify) deletes any script whose text looks like markup. tests/test_app.py checks.
 (function waitForExplorer(tries = 0) {
   const root = document.getElementById("cu-explorer");
   if (!root || !document.getElementById("cu-data")) {
@@ -203,7 +205,9 @@ function initExplorer(root) {
     b.type = "button";
     b.dataset.model = m;
     b.setAttribute("aria-pressed", String(m === state.model));
-    b.innerHTML = `<i style="background:${data.colors[m]}"></i>${m}`;
+    const swatch = document.createElement("i");
+    swatch.style.background = data.colors[m];
+    b.append(swatch, m);
     legend.appendChild(b);
     b.addEventListener("click", () => { state.model = m; update(); });
     b.addEventListener("pointerenter", () => { svg.dataset.focus = m; svg.classList.add("is-focus"); });
@@ -213,7 +217,7 @@ function initExplorer(root) {
   }
   const r = document.createElement("span");
   r.className = "cu-legend-random";
-  r.innerHTML = "<i></i>Random targeting";
+  r.append(document.createElement("i"), "Random targeting");
   legend.appendChild(r);
 
   /* ---------- Readout with a counting tween ---------- */
